@@ -1,0 +1,8 @@
+#pragma once
+#include "LayerDense.hpp"
+
+#include "ActivationReLU.hpp"
+#include "ActivationSoftMax.hpp"
+#include "CategoricalCrossEntropy.hpp"
+#include "SoftmaxCrossEntropy.hpp"
+#include "OptimizerSGD.hpp"
