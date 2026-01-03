@@ -23,8 +23,7 @@ public:
         this->softmaxActivation.forward(inputs);
         this->outputs = this->softmaxActivation.getOutputs();
         this->categoricalCrossEntropy.forward(this->outputs, yTrue);
-
-        this->loss = this->categoricalCrossEntropy.calculateLoss(yTrue);
+        this->loss = this->categoricalCrossEntropy.calculateLoss();
         this->accuracy = this->categoricalCrossEntropy.calculateAccuracy(this->outputs,yTrue);
     }
 

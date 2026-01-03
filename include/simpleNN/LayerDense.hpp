@@ -46,7 +46,7 @@ public:
     }
 
     void forward(const Eigen::MatrixXd &inputs)
-        {
+    {
         this->inputs = inputs;
         this->outputs = inputs * this->weights;
         outputs.rowwise() += this->biases;

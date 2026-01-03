@@ -26,11 +26,22 @@ bool Engine::init(const char* title, int width, int height)
 
     this->renderer = &Renderer::getInstance(window);
     this->textureManager = new TextureManager();
+
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    ImGui::StyleColorsDark();
+
+    ImGui_ImplSDL3_InitForSDLRenderer(window, renderer->getRenderer());
+    ImGui_ImplSDLRenderer3_Init(renderer->getRenderer());
+
+
     running = true;
 
     this->load();
 
-    this->canvas = new Canvas(20, 20);
+    this->canvas = new Canvas(300, 250);
     return true;
 }
 
@@ -45,19 +56,13 @@ void Engine::update()
 
     InputManager::GetInstance().Update();
     
-    if(InputManager::GetInstance().IsKeyReleased(SDL_SCANCODE_SPACE))
-    {
-
-    }
-    if(InputManager::GetInstance().IsKeyPressed(SDL_SCANCODE_ESCAPE)) 
-    {
-        running = false;
-    }
 
 
     SDL_Event event;
     while (SDL_PollEvent(&event)) 
     {
+        ImGui_ImplSDL3_ProcessEvent(&event);
+
         if (event.type == SDL_EVENT_QUIT) 
         {
             running = false;
@@ -76,7 +81,15 @@ void Engine::render()
 {
     renderer->clear();
     //game
+    ImGui_ImplSDLRenderer3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
+    ImGui::NewFrame();
+
     this->canvas->draw(this->renderer->getRenderer());
+
+    ImGui::Render();
+    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), this->renderer->getRenderer());
+
     renderer->present();
 
 }
@@ -95,22 +108,6 @@ void Engine::run()
 
 bool Engine::load()
 {
-    if (!this->textureManager->load("player", "assets/sprites/bluebird-downflap.png", this->renderer->getRenderer()))
-    {
-        return false;
-    }
-
-    if (!this->textureManager->load("bg-day", "assets/sprites/background-day.png", this->renderer->getRenderer()))
-    {
-        return false;
-    }
-
-    if (!this->textureManager->load("base", "assets/sprites/base.png", this->renderer->getRenderer()))
-    {
-        return false;
-    }
-
-
 
     return true;
 }

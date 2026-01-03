@@ -14,7 +14,7 @@ public:
         momentum(momentum)
     {currentLearningRate = learningRate;}
 
-    void update_parameters(LayerDense &layer)
+    void updateParameters(LayerDense &layer)
     {
         Eigen::MatrixXd weightUpdates;
         Eigen::RowVectorXd biasUpdates;
@@ -37,11 +37,11 @@ public:
         layer.setBiases(layer.getBiases() + biasUpdates);
     }
 
-    void pre_update()
+    void preUpdate()
     {
         this->steps++;
     }
-    void post_update()
+    void postUpdate()
     {
         if(this->decayRate != 0.0f)
         {

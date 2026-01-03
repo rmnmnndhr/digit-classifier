@@ -12,7 +12,7 @@ protected:
     Eigen::MatrixXd dInputs;
 
 public:
-    double calculateLoss(const Eigen::RowVectorXi& y)
+    double calculateLoss()
     {
         Eigen::VectorXd sampleLosses = this->outputs;
         return sampleLosses.array().mean();

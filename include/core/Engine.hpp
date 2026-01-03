@@ -5,6 +5,8 @@
 #include <iostream>
 #include "InputManager.hpp"
 #include "TextureManager.hpp"
+#include "imgui/imgui_impl_sdl3.h"
+#include "imgui/imgui_impl_sdlrenderer3.h"
 
 
 //game

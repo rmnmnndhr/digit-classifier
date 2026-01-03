@@ -9,6 +9,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_subdirectory(dependencies/SDL3 EXCLUDE_FROM_ALL)
 add_subdirectory(dependencies/SDL3_image EXCLUDE_FROM_ALL)
 
+set(IMGUI_SRC
+    dependencies/imgui/imgui.cpp
+    dependencies/imgui/imgui_draw.cpp
+    dependencies/imgui/imgui_tables.cpp
+    dependencies/imgui/imgui_widgets.cpp
+    dependencies/imgui/imgui_impl_sdl3.cpp
+    dependencies/imgui/imgui_impl_opengl3.cpp
+    dependencies/imgui/imgui_impl_sdlrenderer3.cpp
+)
+
+
+add_library(imgui STATIC ${IMGUI_SRC})
 
 # ---- Source Files ----
 file(GLOB_RECURSE SRC_FILES
@@ -19,6 +31,8 @@ file(GLOB_RECURSE SRC_FILES
 add_executable(${PROJECT_NAME}
     ${SRC_FILES}
 )
+
+target_link_libraries(imgui PUBLIC SDL3::SDL3)
 
 # ---- Include Directories ----
 target_include_directories(${PROJECT_NAME} PRIVATE
@@ -32,6 +46,7 @@ target_link_libraries(${PROJECT_NAME}
     PRIVATE
         SDL3::SDL3
         SDL3_image::SDL3_image
+        imgui
 )
 
 # ---- Copy assets ----
