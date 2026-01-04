@@ -4,6 +4,9 @@
 #include <string>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
+#include <atomic>
+#include <vector>
 
 class Model
 {
@@ -17,15 +20,32 @@ private:
     float learningRate, decayRate, momentum;
     int epoch;
 
+
+    std::atomic<int> currentEpoch{0};
+    std::atomic<int> totalEpochs{0};
+    std::vector<float> losses;
+    std::vector<float> accuracies;
+    std::mutex metricsMutex;
+
+
+
 public:
     Model(const std::string & startSamplesDir);
-    void train(int epoch);
+    void train(int epoch, float learningRate, float decayRate, float momentum);
     int predict(Eigen::MatrixXd input);
     void loadModel(const std::string &filename);
     void saveModel(const std::string &filename);
     void saveSampleWithLabel(const Eigen::MatrixXd &matrix, int label, const std::string &filename);
     Eigen::MatrixXd samples;
     Eigen::RowVectorXi labels;
+
+    int getCurrentEpoch() const { return this->currentEpoch.load(); }
+    int getTotalEpochs() const { return this->totalEpochs.load(); }
+
+    std::vector<float> getLosses() const { return this->losses;}
+    std::vector<float> getAccuracies()  const{ return this->accuracies;}
+    std::mutex& getMetricsMutex() { return this->metricsMutex;}
+
 
 private:
     void loadSamplesAndLabels(const std::string &filename);

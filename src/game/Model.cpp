@@ -4,15 +4,17 @@
 Model::Model(const std::string &startSamplesDir)
 {
     this->loadSamplesAndLabels(startSamplesDir);
-    std::cout << "rows: " << this->layer1.getWeights().rows() << " cols: " <<this->layer1.getWeights().cols() << std::endl;
 }
 
 
-void Model::train(int epoch)
+void Model::train(int epoch, float learningRate, float decayRate, float momentum)
 {
-
+    this->optimizer = simpleNN::OptimizerSGD(learningRate, decayRate, momentum);
+    totalEpochs = epoch;
+    currentEpoch = 0;
     for (int i = 0; i < epoch; i++)
     {
+        currentEpoch = i + 1;
         layer1.forward(this->samples);
         activation1.forward(layer1.getOutputs());
         layer2.forward(activation1.getOutputs());
@@ -20,12 +22,10 @@ void Model::train(int epoch)
         layer3.forward(activation2.getOutputs());
         softmaxLoss.forward(layer3.getOutputs(), this->labels);
 
-        if(i%1 == 0 )
         {
-            std::cout <<  "EPOCH: " << i << std::endl;
-
-            std::cout <<  "loss: " << softmaxLoss.getLoss() << std::endl;
-            std::cout <<  "acc: " << softmaxLoss.getAccuracy() << std::endl;
+            std::lock_guard<std::mutex> lock(metricsMutex);
+            this->losses.push_back(softmaxLoss.getLoss());
+            this->accuracies.push_back(softmaxLoss.getAccuracy());
         }
         
         softmaxLoss.backward(this->labels);
@@ -47,6 +47,7 @@ void Model::train(int epoch)
 
 int Model::predict(Eigen::MatrixXd input)
 {
+
     layer1.forward(input);
     activation1.forward(layer1.getOutputs());
     layer2.forward(activation1.getOutputs());
@@ -58,9 +59,10 @@ int Model::predict(Eigen::MatrixXd input)
     Eigen::Index index;
     activationSoftmax.getOutputs().row(0).maxCoeff(&index);
 
-    std::cout << static_cast<int>(index)<< std::endl << std::endl;
+    int predicted = static_cast<int>(index);
 
-    return 0;
+    std::cout << "Predicted: " << predicted << " confidence: " << activationSoftmax.getOutputs().row(0).maxCoeff() * 100 << std::endl;
+    return predicted;
 }
 
 void Model::loadModel(const std::string& filename) {
@@ -82,6 +84,7 @@ void Model::loadModel(const std::string& filename) {
 
     auto loadVector = [&](Eigen::RowVectorXd& v) {
         int size;
+    
         in >> size;
         v.resize(size);
         for (int i = 0; i < size; ++i)
@@ -107,12 +110,9 @@ void Model::loadModel(const std::string& filename) {
     this->layer1.setWeights(weights1);
     this->layer1.setBiases(biases1);
     this->layer2.setWeights(weights2);
-    this->layer1.setBiases(biases2);
+    this->layer2.setBiases(biases2);
     this->layer3.setWeights(weights3);
-    this->layer1.setBiases(biases3);
-
-    std::cout << "rows: " << this->layer1.getWeights().rows() << " cols: " <<this->layer1.getWeights().cols() << std::endl;
-
+    this->layer3.setBiases(biases3);
 
 
     in.close();
@@ -122,12 +122,6 @@ void Model::loadModel(const std::string& filename) {
 void Model::saveModel(const std::string& filename) {
     std::cout << filename <<std::endl;
 
-    std::filesystem::path filePath(filename);
-    
-    if (!std::filesystem::exists(filePath.parent_path()))
-    {
-        std::filesystem::create_directories(filePath.parent_path());
-    }
     
     std::ofstream out(filename);
 
@@ -210,7 +204,7 @@ void Model::loadSamplesAndLabels(const std::string &filename)
 
     file.close();
 
-
+    std::cout <<  "Sample rows: " << this->samples.rows() << " Sample cols: " << this->samples.cols() << std::endl;
 }
 
 void Model::saveSampleWithLabel(const Eigen::MatrixXd &matrix, int label, const std::string &filename)

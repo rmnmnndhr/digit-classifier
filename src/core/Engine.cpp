@@ -4,6 +4,7 @@ Engine::Engine() : window(nullptr), renderer(nullptr), running(false) {}
 
 Engine::~Engine() 
 {
+    ImPlot::DestroyContext();
     SDL_DestroyWindow(window);
     SDL_Quit();
 }
@@ -36,7 +37,7 @@ bool Engine::init(const char* title, int width, int height)
     ImGui_ImplSDL3_InitForSDLRenderer(window, renderer->getRenderer());
     ImGui_ImplSDLRenderer3_Init(renderer->getRenderer());
 
-
+    ImPlot::CreateContext();
     running = true;
 
     this->load();

@@ -10,7 +10,14 @@ Renderer::Renderer(SDL_Window* window)
     }
     
 
-    renderer = SDL_CreateRenderer(window, "metal");
+    #if defined(__APPLE__)
+        renderer = SDL_CreateRenderer(window, "metal");
+    #elif defined(__linux__)
+        renderer = SDL_CreateRenderer(window, "opengl");
+    #else
+        renderer = SDL_CreateRenderer(window, nullptr);
+    #endif
+    
     if (!renderer)
     {
         std::cerr << "Failed to create SDL_Renderer: " << SDL_GetError() << std::endl;
