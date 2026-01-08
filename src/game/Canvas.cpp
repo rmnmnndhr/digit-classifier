@@ -2,12 +2,12 @@
 #include "core/InputManager.hpp"
 
 char Canvas::label[8] = "";
-char Canvas::epochs[32] = "";
 char Canvas::modelName[32] = "";
-char Canvas::learningRate[32] = "";
-char Canvas::decayRate[32] = "";
-char Canvas::momentum[32] = "";
 char Canvas::datasetDir[32] = "";
+int Canvas::epochs = 10;
+float Canvas::learningRate= 0.85f;
+float Canvas::decayRate = 0.001f;
+float Canvas::momentum = 0.0001f;
 
 
 
@@ -55,24 +55,27 @@ void Canvas::update(float deltatime) {
         }
     }
 
-    if (input.IsKeyPressed(SDL_SCANCODE_S)) 
+    if (!ImGui::GetIO().WantCaptureKeyboard)
     {
-        if(Canvas::label[0] != '\0')
+        if (input.IsKeyPressed(SDL_SCANCODE_S)) 
         {
-            Eigen::MatrixXd flattenTile = Eigen::Map<Eigen::Matrix<double, 1, Eigen::Dynamic>>(tiles.data(), 1, tiles.size());
-            this->model.saveSampleWithLabel(tiles, std::atoi(Canvas::label), std::string("assets/dataset/") + std::string(Canvas::datasetDir) + std::string(".bin"));
+            if(Canvas::label[0] != '\0')
+            {
+                Eigen::MatrixXd flattenTile = Eigen::Map<Eigen::Matrix<double, 1, Eigen::Dynamic>>(tiles.data(), 1, tiles.size());
+                this->model.saveSampleWithLabel(tiles, std::atoi(Canvas::label), 
+                    std::string("assets/dataset/") + std::string(Canvas::datasetDir) + std::string(".bin"));
+                tiles.setZero();
+            }
+            else
+            {
+                std::cout << "Input label" << std::endl;
+            }
+        }
+
+        if (input.IsKeyPressed(SDL_SCANCODE_C)) 
+        {
             tiles.setZero();
         }
-        else
-        {
-            std::cout << "Input label" << std::endl;
-        }
-    }
-
-
-    if (input.IsKeyPressed(SDL_SCANCODE_C)) 
-    {
-        tiles.setZero();
     }
 }
 
@@ -107,6 +110,7 @@ void Canvas::drawTiles(SDL_Renderer* renderer)
         }
     }
 }
+
 
 void Canvas::drawUI() 
 {
@@ -148,81 +152,139 @@ void Canvas::drawUI()
     ImGui::Dummy(ImVec2(0, 40));
     ImGui::Separator();
 
-    ImGui::SetNextItemWidth(280);
-    ImGui::InputTextWithHint("##Epoch", "Epochs", Canvas::epochs, IM_ARRAYSIZE(Canvas::epochs), ImGuiInputTextFlags_CharsDecimal);
-    ImGui::SetNextItemWidth(280);
-    ImGui::InputTextWithHint("##LearninRate", "Learning Rate", Canvas::learningRate, IM_ARRAYSIZE(Canvas::learningRate), ImGuiInputTextFlags_CharsDecimal);
-    ImGui::SetNextItemWidth(280);
-    ImGui::InputTextWithHint("##DecayRate", "Decay Rate", Canvas::decayRate, IM_ARRAYSIZE(Canvas::decayRate), ImGuiInputTextFlags_CharsDecimal);
-    ImGui::SetNextItemWidth(280);
-    ImGui::InputTextWithHint("##Momentum", "Momentum", Canvas::momentum, IM_ARRAYSIZE(Canvas::momentum), ImGuiInputTextFlags_CharsDecimal);
-
+    float windowWidth = ImGui::GetContentRegionAvail().x;
+    float itemWidth = 136.0f;
 
     ImGui::BeginDisabled(isTraining);
 
+
+    // Epochs
+    ImGui::Text("Epochs");
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(windowWidth - itemWidth);
+    ImGui::SetNextItemWidth(itemWidth);
+    ImGui::InputInt("##Epoch", &Canvas::epochs, 0, 0);
+
+    // Learning Rate
+    ImGui::Text("Learning Rate");
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(windowWidth - itemWidth);
+    ImGui::SetNextItemWidth(itemWidth);
+    ImGui::InputFloat("##LR", &Canvas::learningRate, 0, 0, "%.3f");
+
+    // Decay Rate
+    ImGui::Text("Decay Rate");
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(windowWidth - itemWidth);
+    ImGui::SetNextItemWidth(itemWidth);
+    ImGui::InputFloat("##Decay", &Canvas::decayRate, 0, 0, "%.4f");
+
+    // Momentum
+    ImGui::Text("Momentum");
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(windowWidth - itemWidth);
+    ImGui::SetNextItemWidth(itemWidth);
+    ImGui::InputFloat("##Momentum", &Canvas::momentum, 0, 0, "%.4f");
+
     if (ImGui::Button("Train", ImVec2(280, 20)))
     {
-        if (Canvas::epochs[0] != '\0' && Canvas::learningRate[0] != '\0' && Canvas::decayRate[0] != '\0' && Canvas::momentum[0] != '\0')
+        if (!isTraining )
         {
-            if (!isTraining )
-            {
-                isTraining = true;
+            isTraining = true;
 
-                trainingThread = std::thread([this]() {
-                    this->model.train(std::atoi(Canvas::epochs), std::atof(Canvas::learningRate),std::atof(Canvas::decayRate), std::atof(Canvas::momentum));
-                    isTraining = false;
-                });
+            trainingThread = std::thread([this]() {
+                this->model.train(Canvas::epochs, Canvas::learningRate,Canvas::decayRate, Canvas::momentum);
+                isTraining = false;
+            });
 
-                trainingThread.detach();
-            }
-        }
-        else
-        {
-            std::cout << "Input the parameters" << std::endl;
+            trainingThread.detach();
         }
 
     }
+
+    ImGui::EndDisabled();
+
+    ImGui::Dummy(ImVec2(0, 20));
+
+
+    if (!isTraining)
+    {
+        ImGui::Dummy(ImVec2(0, 40));
+    }
+
 
     if (isTraining)
     {
         ImGui::Text("Training %d / %d epochs", model.getCurrentEpoch(), model.getTotalEpochs());
-        ImGui::ProgressBar(float(model.getCurrentEpoch())/float(model.getTotalEpochs()), ImVec2(280,0));
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.2f, 0.6f, 1.0f, 1.0f)); // solid blue
+
+        ImGui::ProgressBar(
+            float(model.getCurrentEpoch()) / float(model.getTotalEpochs()), 
+            ImVec2(280, 0)
+        );
+
+        ImGui::PopStyleColor();
     }
 
-    if (ImPlot::BeginPlot("Metrics", ImVec2(280,200)))
+
+    ImPlot::PushStyleVar(ImPlotStyleVar_PlotPadding, ImVec2(0,0));
+
+    if (ImPlot::BeginPlot("Loss", ImVec2(280,100)))
     {
         std::lock_guard<std::mutex> lock(model.getMetricsMutex());
-
         const auto& losses = model.getLosses();
-        const auto& accs   = model.getAccuracies();
 
-        // Enable zoom & pan
-        ImPlot::SetupAxes("Epoch", "Value");
-        ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 3.0, ImGuiCond_Always); // fix initial Y-axis
-        ImPlot::SetupAxisLimitsConstraints(ImAxis_Y1, 0.0, 3.0);       // prevent zoom out beyond 0-3
+        ImPlot::SetupAxes(nullptr, nullptr,
+            ImPlotAxisFlags_NoDecorations | ImPlotAxisFlags_NoGridLines | ImPlotAxisFlags_Lock,
+            ImPlotAxisFlags_NoDecorations | ImPlotAxisFlags_NoGridLines | ImPlotAxisFlags_Lock);
 
-        // X-axis auto-scroll with all points visible
-        int totalPoints = losses.size();
-        if(totalPoints > 100)
-            ImPlot::SetupAxisLimits(ImAxis_X1, totalPoints - 100, totalPoints, ImGuiCond_Always);
-        else
-            ImPlot::SetupAxisLimits(ImAxis_X1, 0, 100, ImGuiCond_Always);
+        ImPlot::SetupLegend(ImPlotLocation_North);
 
         if (!losses.empty())
-            ImPlot::PlotLine("Loss", losses.data(), losses.size());
-        if (!accs.empty())
-            ImPlot::PlotLine("Accuracy", accs.data(), accs.size());
+        {
+            // Match X range to data
+            ImPlot::SetupAxisLimits(ImAxis_X1, 0, losses.size() - 1, ImGuiCond_Always);
+            ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 3.0, ImGuiCond_Always);
+
+            ImPlot::SetNextLineStyle(ImVec4(0.95f, 0.2f, 0.2f, 1.0f), 2.0f);
+            ImPlot::PlotLine("", losses.data(), losses.size()); // EMPTY STRING, NOT nullptr
+        }
 
         ImPlot::EndPlot();
     }
 
+    if (ImPlot::BeginPlot("Accuracy", ImVec2(280,100)))
+    {
+        std::lock_guard<std::mutex> lock(model.getMetricsMutex());
+        const auto& accs = model.getAccuracies();
 
+        ImPlot::SetupAxes(nullptr, nullptr,
+            ImPlotAxisFlags_NoDecorations | ImPlotAxisFlags_NoGridLines | ImPlotAxisFlags_Lock,
+            ImPlotAxisFlags_NoDecorations | ImPlotAxisFlags_NoGridLines | ImPlotAxisFlags_Lock);
 
-    ImGui::EndDisabled();
+        ImPlot::SetupLegend(ImPlotLocation_North);
+
+        if (!accs.empty())
+        {
+            ImPlot::SetupAxisLimits(ImAxis_X1, 0, accs.size() - 1, ImGuiCond_Always);
+            ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 100.0, ImGuiCond_Always);
+
+            ImPlot::SetNextLineStyle(ImVec4(0.2f, 0.9f, 0.2f, 1.0f), 2.0f);
+            ImPlot::PlotLine("", accs.data(), accs.size());
+        }
+
+        ImPlot::EndPlot();
+    }
+
+    ImPlot::PopStyleVar();
+    
 
     ImGui::Dummy(ImVec2(0, 40));
     ImGui::SetNextItemWidth(280);
+
+    ImGui::BeginDisabled(isTraining);
     ImGui::InputTextWithHint("##ModelName", "Model Name", Canvas::modelName, IM_ARRAYSIZE(Canvas::modelName), ImGuiInputTextFlags_CharsNoBlank);
+    
     
     if (ImGui::Button("Save Model", ImVec2(136, 20)))
     {
@@ -253,23 +315,57 @@ void Canvas::drawUI()
 
     }
 
+    
 
     ImGui::Dummy(ImVec2(0, 40)); // vertical spacing
     ImGui::Separator();
 
+    
     if (ImGui::Button("Predict", ImVec2(280, 20)))
     {
         Eigen::MatrixXd flattenTile(1, 28*28);
         for(int r = 0; r < 28; ++r)
             for(int c = 0; c < 28; ++c)
                 flattenTile(0, r*28 + c) = tiles(r, c);
-        this->model.predict(flattenTile);
+        this->prediction = this->model.predict(flattenTile);
     }
 
-    ImGui::Dummy(ImVec2(0, 350)); // vertical spacing
-    ImGui::Separator();
+    std::string text = "Prediction: " + std::to_string(this->prediction.first) + " Confidence: " + std::to_string(this->prediction.second);
+    ImGui::SetNextItemWidth(280);
+    ImGui::LabelText("##Prediction", text.c_str(), 10);
+
+    //todo
+    // float values[] = { 10.0f, 20.0f, 15.0f, 30.0f, 25.0f };
+    // const char* labels[] = { "A", "B", "C", "D", "E" };
+
     
-    if (ImGui::Button("Clear", ImVec2(280, 20)))
+    // if (ImPlot::BeginPlot("Bar Chart")) {
+        
+    //     ImPlot::SetupAxis(ImAxis_X1, "Category", ImPlotAxisFlags_NoTickLabels);
+    //     ImPlot::SetupAxis(ImAxis_Y1, "Value");
+
+    //     // Draw vertical bars
+    //     ImPlot::PlotBars("Values", values, 5, 0.6f); 
+    //     // 5 = number of bars, 0.6f = width of each bar
+
+    //     // Optionally, add text labels under each bar
+    //     for (int i = 0; i < 5; i++) {
+    //         ImPlot::PlotText(labels[i], i, -1.5f); // adjust Y-position as needed
+    //     }
+
+    //     ImPlot::EndPlot();
+    // }
+
+
+    ImGui::EndDisabled();
+
+
+    float footer_height = 20.0f + ImGui::GetStyle().ItemSpacing.y;
+    ImGui::SetCursorPosY(ImGui::GetWindowHeight() - footer_height - 10.0f);
+
+    ImGui::Separator();
+
+    if (ImGui::Button("Clear Grid", ImVec2(280, 20)))
     {
         tiles.setZero();
     }

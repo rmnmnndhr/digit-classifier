@@ -24,15 +24,17 @@ private:
 
 
     static char label[8]; 
-    static char epochs[32]; 
     static char modelName[32];
-    static char learningRate[32];
-    static char decayRate[32];
-    static char momentum[32];
     static char datasetDir[32];
+    static int epochs; 
+    static float learningRate;
+    static float decayRate;
+    static float momentum;
 
     std::thread trainingThread;
     std::atomic<bool> isTraining{false};
+
+    std::pair<int, float> prediction;
 
 public:
     Canvas(float x, float y);

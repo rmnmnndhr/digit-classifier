@@ -32,7 +32,7 @@ private:
 public:
     Model(const std::string & startSamplesDir);
     void train(int epoch, float learningRate, float decayRate, float momentum);
-    int predict(Eigen::MatrixXd input);
+    std::pair<int, float> predict(Eigen::MatrixXd input);
     void loadModel(const std::string &filename);
     void saveModel(const std::string &filename);
     void saveSampleWithLabel(const Eigen::MatrixXd &matrix, int label, const std::string &filename);

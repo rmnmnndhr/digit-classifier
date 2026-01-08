@@ -25,7 +25,7 @@ void Model::train(int epoch, float learningRate, float decayRate, float momentum
         {
             std::lock_guard<std::mutex> lock(metricsMutex);
             this->losses.push_back(softmaxLoss.getLoss());
-            this->accuracies.push_back(softmaxLoss.getAccuracy());
+            this->accuracies.push_back(softmaxLoss.getAccuracy() * 100);
         }
         
         softmaxLoss.backward(this->labels);
@@ -45,7 +45,7 @@ void Model::train(int epoch, float learningRate, float decayRate, float momentum
 
 }
 
-int Model::predict(Eigen::MatrixXd input)
+std::pair<int, float> Model::predict(Eigen::MatrixXd input)
 {
 
     layer1.forward(input);
@@ -59,10 +59,10 @@ int Model::predict(Eigen::MatrixXd input)
     Eigen::Index index;
     activationSoftmax.getOutputs().row(0).maxCoeff(&index);
 
-    int predicted = static_cast<int>(index);
+    int predictedLabel = static_cast<int>(index);
+    float confindence = activationSoftmax.getOutputs().row(0).maxCoeff() * 100;
 
-    std::cout << "Predicted: " << predicted << " confidence: " << activationSoftmax.getOutputs().row(0).maxCoeff() * 100 << std::endl;
-    return predicted;
+    return std::pair<int, float>(predictedLabel, confindence);
 }
 
 void Model::loadModel(const std::string& filename) {
