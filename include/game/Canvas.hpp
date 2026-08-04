@@ -8,6 +8,7 @@
 #include "Model.hpp"
 #include <thread>
 #include <atomic>
+#include <vector>
 
 
 
@@ -35,6 +36,7 @@ private:
     std::atomic<bool> isTraining{false};
 
     std::pair<int, float> prediction;
+    std::vector<float> probabilities = std::vector<float>(10, 0.0f);
 
 public:
     Canvas(float x, float y);
@@ -45,4 +47,5 @@ public:
 private:
     void drawTiles(SDL_Renderer* renderer);
     void drawUI();
+    void drawProbabilityChart();
 };

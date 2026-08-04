@@ -62,6 +62,17 @@ std::pair<int, float> Model::predict(Eigen::MatrixXd input)
     int predictedLabel = static_cast<int>(index);
     float confindence = activationSoftmax.getOutputs().row(0).maxCoeff() * 100;
 
+    {
+        std::lock_guard<std::mutex> lock(metricsMutex);
+        // getOutputs() returns by value, so keep an owned copy here -- binding a
+        // .row(0) view straight to a reference would dangle once the temporary
+        // matrix it points into is destroyed at the end of the statement.
+        Eigen::MatrixXd outputs = activationSoftmax.getOutputs();
+        lastProbabilities.resize(outputs.cols());
+        for (Eigen::Index i = 0; i < outputs.cols(); ++i)
+            lastProbabilities[i] = static_cast<float>(outputs(0, i) * 100);
+    }
+
     return std::pair<int, float>(predictedLabel, confindence);
 }
 

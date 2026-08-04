@@ -1,56 +1,66 @@
 # Digit Classifier Neural Network
 
-This is a **digit classifier neural network built from scratch**. The program allows you to **draw digits**, label them, save the dataset, and train a model to recognize handwritten digits.  
+A **handwritten digit classifier neural network built from scratch** (no ML frameworks — just [Eigen](https://eigen.tuxfamily.org/) for linear algebra). The app lets you draw digits on a canvas, label and save them as training data, train a small dense network on that data, and watch it predict digits in real time.
 
-All data can be **labeled directly in the program** using the built-in interface, and you can also use it to **label your own dataset**.
+Everything — drawing, labeling, training, and predicting — happens in a single [SDL3](https://www.libsdl.org/) + [Dear ImGui](https://github.com/ocornut/imgui) / [ImPlot](https://github.com/epezent/implot) desktop app.
 
 ---
 
 ## Features
 
-- **Canvas Drawing** – Draw digits on a 28×28 pixel canvas.
-- **Labeling & Saving** – Assign labels to your drawings and save them for training.
-- **Model Training & Visualization** – Change training settings and watch the training graph in real time.
-- **Model Management** – Save your trained model or use a **pre-trained model** located at `assets/models/train.bin` (just enter `"train"` in the model field).  
+- **Canvas Drawing** – Draw digits with a soft brush on a 28×28 pixel grid.
+- **Labeling & Saving** – Enter a dataset name and a label, then save the current drawing as a training sample (`assets/dataset/<name>.bin`).
+- **Model Training** – Tune epochs, learning rate, decay rate, and momentum, then train the network on the loaded dataset. Loss and accuracy are plotted live during training.
+- **Prediction** – Run the trained model on your drawing to get the predicted digit, its confidence, and a bar chart of the predicted probability for every digit (0–9).
+- **Model Management** – Save a trained model to `assets/models/<name>.bin`, or load an existing one (a pre-trained model ships at `assets/models/train.bin` — enter `train` in the model name field to load it).
 - **Keyboard Shortcuts**:
-  - `C` – Clear the canvas  
-  - `S` – Save the digit with its label  
+  - `C` – Clear the canvas
+  - `S` – Save the current drawing with its label (same as the *Save* button)
+
+### The network
+
+A simple fully-connected network implemented from scratch in [`include/simpleNN`](include/simpleNN):
+
+```
+784 (28×28 input) → Dense(128) → ReLU → Dense(64) → ReLU → Dense(10) → Softmax
+```
+
+trained with softmax cross-entropy loss and SGD (with learning-rate decay and momentum).
 
 ---
 
 ## Requirements
 
-- [SDL2](https://www.libsdl.org/)  
-- [SDL2_image](https://github.com/libsdl-org/SDL_image)  
+Everything the app needs — [SDL3](dependencies/SDL3), [SDL3_image](dependencies/SDL3_image), [Dear ImGui](dependencies/imgui), [ImPlot](dependencies/implot), and [Eigen](dependencies/Eigen) — is vendored under [`dependencies/`](dependencies), so no external packages need to be installed. You just need:
 
-Make sure both are installed on your system before building the project.
+- CMake ≥ 3.16
+- A C++17 compiler
+- Standard SDL3 build dependencies for your platform (e.g. on Linux, X11/Wayland dev packages; SDL3's own CMake will report if anything is missing)
 
 ---
 
 ## Build Instructions
 
-1. Create a build directory:
-   ```bash
-   mkdir build
-   cd build
-   ```
-2. Generate build files with CMake:
-   ```bash
-   cmake ..
-   ```
-3. Compile the project:
-   ```bash
-   make
-   ```
-4. Run the program:
-   ```bash
-   ./app
-   ```
+```bash
+mkdir -p build
+cd build
+cmake ..
+cmake --build . -j"$(nproc)"
+```
+
+Assets (`assets/`) are automatically copied next to the built binary. Run the app from the `build` directory:
+
+```bash
+./app
+```
+
+---
 
 ## Usage
 
-- Draw a digit on the canvas.
-- Assign a label and press S to save it.
-- Press C to clear the canvas and draw another digit.
-- Train your model with your dataset or load the pre-trained model.
-- Observe training progress through the graph.
+1. **Draw** a digit on the canvas with the left mouse button.
+2. Enter a **dataset** name and a **label** for the digit, then press **Save** (or `S`) to add it to `assets/dataset/<dataset>.bin`. Press `C` to clear the canvas between drawings.
+3. Once you have enough labeled samples, set your training hyperparameters (epochs, learning rate, decay rate, momentum) and press **Train**. Watch the loss/accuracy graphs update live.
+4. Enter a **model name** and press **Save Model** to persist the trained weights, or **Load Model** to restore a previously saved one (try `train` to load the bundled pre-trained model).
+5. Draw a digit and press **Predict** to see the predicted digit, its confidence, and the per-digit probability bar chart.
+6. Press **Clear Grid** at any time to start over.

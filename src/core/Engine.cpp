@@ -2,28 +2,27 @@
 
 Engine::Engine() : window(nullptr), renderer(nullptr), running(false) {}
 
-Engine::~Engine() 
+Engine::~Engine()
 {
     ImPlot::DestroyContext();
     SDL_DestroyWindow(window);
     SDL_Quit();
 }
 
-bool Engine::init(const char* title, int width, int height) 
+bool Engine::init(const char* title, int width, int height)
 {
-    if (SDL_Init(SDL_INIT_VIDEO) == 0) 
+    if (SDL_Init(SDL_INIT_VIDEO) == 0)
     {
         std::cerr << "SDL_Init Error: " << SDL_GetError() << std::endl;
         return false;
     }
 
     window = SDL_CreateWindow(title, width, height, SDL_WINDOW_MAXIMIZED);
-    if (!window) 
+    if (!window)
     {
         std::cerr << "SDL_CreateWindow Error: " << SDL_GetError() << std::endl;
         return false;
     }
-
 
     this->renderer = &Renderer::getInstance(window);
     this->textureManager = new TextureManager();
@@ -47,7 +46,7 @@ bool Engine::init(const char* title, int width, int height)
 }
 
 void Engine::update()
-{   
+{
 
     Uint32 currentFrameTime = SDL_GetTicks();
     float dt = (currentFrameTime - this->lastFrameTime) / 1000.0f;
@@ -56,15 +55,15 @@ void Engine::update()
     //KEY PRESED AND MOUSE CLICKS
 
     InputManager::GetInstance().Update();
-    
+
 
 
     SDL_Event event;
-    while (SDL_PollEvent(&event)) 
+    while (SDL_PollEvent(&event))
     {
         ImGui_ImplSDL3_ProcessEvent(&event);
 
-        if (event.type == SDL_EVENT_QUIT) 
+        if (event.type == SDL_EVENT_QUIT)
         {
             running = false;
         }
@@ -95,10 +94,10 @@ void Engine::render()
 
 }
 
-void Engine::run() 
+void Engine::run()
 {
-    
-    while (running) 
+
+    while (running)
     {
         this->update();
         this->render();

@@ -25,6 +25,7 @@ private:
     std::atomic<int> totalEpochs{0};
     std::vector<float> losses;
     std::vector<float> accuracies;
+    std::vector<float> lastProbabilities = std::vector<float>(10, 0.0f);
     std::mutex metricsMutex;
 
 
@@ -44,6 +45,7 @@ public:
 
     std::vector<float> getLosses() const { return this->losses;}
     std::vector<float> getAccuracies()  const{ return this->accuracies;}
+    std::vector<float> getProbabilities() const { return this->lastProbabilities;}
     std::mutex& getMetricsMutex() { return this->metricsMutex;}
 
 

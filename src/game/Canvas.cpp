@@ -79,10 +79,11 @@ void Canvas::update(float deltatime) {
     }
 }
 
-void Canvas::draw(SDL_Renderer* renderer) 
+void Canvas::draw(SDL_Renderer* renderer)
 {
     this->drawTiles(renderer);
     this->drawUI();
+    this->drawProbabilityChart();
 }
 
 void Canvas::drawTiles(SDL_Renderer* renderer)
@@ -112,7 +113,56 @@ void Canvas::drawTiles(SDL_Renderer* renderer)
 }
 
 
-void Canvas::drawUI() 
+void Canvas::drawProbabilityChart()
+{
+    ImGuiIO& io = ImGui::GetIO();
+
+    ImVec2 windowSize(280, 170);
+
+    // Must match the side menu's own geometry in drawUI() so this chart sits
+    // flush against its left edge.
+    const float menuWidth = 300.0f;
+    const float margin = 10.0f;
+    float menuXPos = io.DisplaySize.x - menuWidth - margin;
+
+    float xPos = menuXPos - margin - windowSize.x;      // directly left of the side menu
+    float yPos = io.DisplaySize.y - windowSize.y - margin; // bottom of the screen
+
+    ImGui::SetNextWindowSize(windowSize, ImGuiCond_Always);
+    ImGui::SetNextWindowPos(ImVec2(xPos, yPos), ImGuiCond_Always);
+
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
+    ImGui::Begin("##ProbabilityChart", nullptr, flags);
+
+    ImGui::Text("Probabilities");
+
+    static const double digitTicks[10] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+    static const char* digitLabels[10] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+
+    ImPlot::PushStyleVar(ImPlotStyleVar_PlotPadding, ImVec2(0, 0));
+
+    if (ImPlot::BeginPlot("##Probabilities", ImVec2(-1, 120)))
+    {
+        ImPlot::SetupAxes(nullptr, nullptr,
+            ImPlotAxisFlags_NoGridLines | ImPlotAxisFlags_Lock,
+            ImPlotAxisFlags_NoGridLines | ImPlotAxisFlags_Lock);
+
+        ImPlot::SetupAxisLimits(ImAxis_X1, -0.5, 9.5, ImGuiCond_Always);
+        ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 100.0, ImGuiCond_Always);
+        ImPlot::SetupAxisTicks(ImAxis_X1, digitTicks, 10, digitLabels);
+
+        ImPlot::SetNextFillStyle(ImVec4(0.2f, 0.6f, 1.0f, 1.0f));
+        ImPlot::PlotBars("##Values", this->probabilities.data(), (int)this->probabilities.size(), 0.6);
+
+        ImPlot::EndPlot();
+    }
+
+    ImPlot::PopStyleVar();
+
+    ImGui::End();
+}
+
+void Canvas::drawUI()
 {
     ImGuiIO& io = ImGui::GetIO();
 
@@ -244,7 +294,9 @@ void Canvas::drawUI()
         {
             // Match X range to data
             ImPlot::SetupAxisLimits(ImAxis_X1, 0, losses.size() - 1, ImGuiCond_Always);
-            ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 3.0, ImGuiCond_Always);
+            // Small headroom so a line sitting right at the edge (e.g. loss == 0)
+            // isn't clipped by the zero-padding plot frame.
+            ImPlot::SetupAxisLimits(ImAxis_Y1, -0.1, 3.1, ImGuiCond_Always);
 
             ImPlot::SetNextLineStyle(ImVec4(0.95f, 0.2f, 0.2f, 1.0f), 2.0f);
             ImPlot::PlotLine("", losses.data(), losses.size()); // EMPTY STRING, NOT nullptr
@@ -267,7 +319,10 @@ void Canvas::drawUI()
         if (!accs.empty())
         {
             ImPlot::SetupAxisLimits(ImAxis_X1, 0, accs.size() - 1, ImGuiCond_Always);
-            ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 100.0, ImGuiCond_Always);
+            // Small headroom so a line at/near 100% isn't pinned flush against the
+            // top of the zero-padding plot frame, which made it look like the
+            // graph vanished once accuracy got close to 99-100%.
+            ImPlot::SetupAxisLimits(ImAxis_Y1, -3.0, 103.0, ImGuiCond_Always);
 
             ImPlot::SetNextLineStyle(ImVec4(0.2f, 0.9f, 0.2f, 1.0f), 2.0f);
             ImPlot::PlotLine("", accs.data(), accs.size());
@@ -328,34 +383,12 @@ void Canvas::drawUI()
             for(int c = 0; c < 28; ++c)
                 flattenTile(0, r*28 + c) = tiles(r, c);
         this->prediction = this->model.predict(flattenTile);
+        this->probabilities = this->model.getProbabilities();
     }
 
     std::string text = "Prediction: " + std::to_string(this->prediction.first) + " Confidence: " + std::to_string(this->prediction.second);
     ImGui::SetNextItemWidth(280);
     ImGui::LabelText("##Prediction", text.c_str(), 10);
-
-    //todo
-    // float values[] = { 10.0f, 20.0f, 15.0f, 30.0f, 25.0f };
-    // const char* labels[] = { "A", "B", "C", "D", "E" };
-
-    
-    // if (ImPlot::BeginPlot("Bar Chart")) {
-        
-    //     ImPlot::SetupAxis(ImAxis_X1, "Category", ImPlotAxisFlags_NoTickLabels);
-    //     ImPlot::SetupAxis(ImAxis_Y1, "Value");
-
-    //     // Draw vertical bars
-    //     ImPlot::PlotBars("Values", values, 5, 0.6f); 
-    //     // 5 = number of bars, 0.6f = width of each bar
-
-    //     // Optionally, add text labels under each bar
-    //     for (int i = 0; i < 5; i++) {
-    //         ImPlot::PlotText(labels[i], i, -1.5f); // adjust Y-position as needed
-    //     }
-
-    //     ImPlot::EndPlot();
-    // }
-
 
     ImGui::EndDisabled();
 
